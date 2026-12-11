@@ -1,6 +1,7 @@
 from .distributions import BankDistributions
 from .queue_system import Customer, BankQueueSystem
 from .bank_statistics import BankStatistics
+from .service_process import BankServiceProcess
 
 
 class BankSimulationController:
@@ -19,8 +20,8 @@ class BankSimulationController:
             num_inside_teller=num_inside_teller,
             num_customer_service=num_customer_service,
         )
-        # Member 2 can pass their service generator object here; otherwise uses fallback
-        self.service_provider = service_provider
+        # Member 2 service-time generator (default distributions are used when omitted).
+        self.service_provider = service_provider or BankServiceProcess(seed=seed)
 
         # Track when each server becomes free (list of completion times per station)
         self.servers_free_at = {
@@ -30,22 +31,15 @@ class BankSimulationController:
         }
         self.customers = []
         self.total_sim_time = 0.0
+        # Total minutes spent serving customers by each individual employee.
+        self.server_busy_time = {
+            station: [0.0] * count
+            for station, count in self.queue_system.server_counts.items()
+        }
 
     def _get_service_time(self, station):
-        """
-        Calls Member 2's service time generator if provided,
-        otherwise falls back to Table 2 & Table 3 distributions for standalone testing.
-        """
-        if self.service_provider is not None:
-            return self.service_provider.generate_service_time(station)
-
-        if station in ("drive_in", "inside_teller"):
-            table = [{"value": 2, "prob": 0.20}, {"value": 3, "prob": 0.30}, {"value": 4, "prob": 0.50}]
-        else:
-            table = [{"value": 4, "prob": 0.20}, {"value": 6, "prob": 0.50}, {"value": 8, "prob": 0.30}]
-        cdf = self.distributions.build_cdf(table)
-        val, _ = self.distributions.sample_from_cdf(cdf)
-        return val
+        """Generate a service duration using Member 2's probability distributions."""
+        return self.service_provider.generate_service_time(station)
 
     def _advance_clock_to(self, target_time):
         """Processes any service completions that occur up to target_time in FCFS order."""
@@ -56,9 +50,13 @@ class BankSimulationController:
 
             for station, times in self.servers_free_at.items():
                 if self.queue_system.has_waiting(station):
+                    # A server may have been idle since before this customer arrived.
+                    # Service cannot begin before the first customer's queue-entry time.
+                    first_customer_arrival = self.queue_system.queues[station][0].queue_enter_time
                     for idx, free_time in enumerate(times):
-                        if free_time <= target_time and free_time < earliest_time:
-                            earliest_time = free_time
+                        candidate_start = max(free_time, first_customer_arrival)
+                        if candidate_start <= target_time and candidate_start < earliest_time:
+                            earliest_time = candidate_start
                             next_station = station
                             next_server_idx = idx
 
@@ -70,7 +68,9 @@ class BankSimulationController:
             service_time = self._get_service_time(next_station)
             cust.service_time = service_time
             cust.completion_time = earliest_time + service_time
+            cust.departure_time = cust.completion_time
             cust.server_id = f"{next_station}_{next_server_idx + 1}"
+            self.server_busy_time[next_station][next_server_idx] += service_time
             self.servers_free_at[next_station][next_server_idx] = cust.completion_time
 
     def run(self):
@@ -103,5 +103,9 @@ class BankSimulationController:
         self.total_sim_time = max(all_completion_times) if all_completion_times else 0.0
         self.queue_system.update_time_weighted_stats(self.total_sim_time)
 
-        stats = BankStatistics(self.customers, self.queue_system, self.distributions, self.total_sim_time)
+        stats = BankStatistics(
+            self.customers, self.queue_system, self.distributions, self.total_sim_time,
+            service_provider=self.service_provider,
+            server_busy_time=self.server_busy_time,
+        )
         return stats.summary()
