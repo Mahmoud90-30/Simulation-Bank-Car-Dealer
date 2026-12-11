@@ -6,11 +6,17 @@ class BankStatistics:
 
     STATIONS = ["drive_in", "inside_teller", "customer_service"]
 
-    def __init__(self, customers, queue_system, distributions, total_sim_time):
+    def __init__(self, customers, queue_system, distributions, total_sim_time,
+                 service_provider=None, server_busy_time=None):
         self.customers = customers
         self.queue_system = queue_system
         self.distributions = distributions
         self.total_sim_time = total_sim_time
+        self.service_provider = service_provider
+        self.server_busy_time = server_busy_time or {
+            station: [0.0] * count
+            for station, count in queue_system.server_counts.items()
+        }
 
     def get_station_customers(self, station):
         return [c for c in self.customers if c.assigned_station == station]
@@ -97,8 +103,86 @@ class BankStatistics:
                 "Waiting Time": c.waiting_time,
                 "Service Time": c.service_time,
                 "Completion Time": c.completion_time,
+                "Departure Time": c.departure_time,
+                "Server ID": c.server_id,
             })
         return rows
+
+
+    # --- MEMBER 2: SERVICE-TIME AND EMPLOYEE-PERFORMANCE METRICS ---
+    def average_service_time_per_station(self):
+        """Experimental average service duration at each station."""
+        result = {}
+        for station in self.STATIONS:
+            times = [c.service_time for c in self.get_station_customers(station)
+                     if c.service_time is not None]
+            result[station] = round(sum(times) / len(times), 4) if times else 0.0
+        return result
+
+    def average_service_time_by_customer_type(self):
+        """Average service time for cash/teller and account/customer-service customers."""
+        teller_times = [c.service_time for c in self.customers
+                        if c.assigned_station in ("drive_in", "inside_teller")
+                        and c.service_time is not None]
+        account_times = [c.service_time for c in self.customers
+                         if c.assigned_station == "customer_service"
+                         and c.service_time is not None]
+        return {
+            "cash_teller": round(sum(teller_times) / len(teller_times), 4) if teller_times else 0.0,
+            "account_customer_service": round(sum(account_times) / len(account_times), 4) if account_times else 0.0,
+        }
+
+    def theoretical_vs_experimental_service_time(self):
+        """Compare observed service averages with the distribution expectations."""
+        result = {}
+        for station in self.STATIONS:
+            theoretical = self.service_provider.get_theoretical_average(station)
+            experimental = self.average_service_time_per_station()[station]
+            result[station] = {
+                "theoretical_average": round(theoretical, 4),
+                "experimental_average": experimental,
+                "absolute_difference": round(abs(theoretical - experimental), 4),
+            }
+        teller_values = [c.service_time for c in self.customers
+                         if c.assigned_station in ("drive_in", "inside_teller")
+                         and c.service_time is not None]
+        teller_avg = sum(teller_values) / len(teller_values) if teller_values else 0.0
+        result["all_tellers_combined"] = {
+            "theoretical_average": round(self.service_provider.get_theoretical_average("drive_in"), 4),
+            "experimental_average": round(teller_avg, 4),
+            "absolute_difference": round(abs(self.service_provider.get_theoretical_average("drive_in") - teller_avg), 4),
+        }
+        return result
+
+    def employee_idle_and_utilization(self):
+        """Calculate busy/idle time and utilization for every employee and station."""
+        result = {}
+        for station in self.STATIONS:
+            busy_times = self.server_busy_time.get(station, [])
+            employee_rows = []
+            for index, busy in enumerate(busy_times, start=1):
+                available = self.total_sim_time
+                idle = max(0.0, available - busy)
+                utilization = (busy / available * 100.0) if available > 0 else 0.0
+                employee_rows.append({
+                    "server_id": f"{station}_{index}",
+                    "busy_time": round(busy, 4),
+                    "idle_time": round(idle, 4),
+                    "idle_percentage": round((idle / available * 100.0) if available > 0 else 0.0, 2),
+                    "utilization_percentage": round(utilization, 2),
+                })
+            total_busy = sum(busy_times)
+            total_available = self.total_sim_time * len(busy_times)
+            total_idle = max(0.0, total_available - total_busy)
+            result[station] = {
+                "employee_count": len(busy_times),
+                "total_busy_time": round(total_busy, 4),
+                "total_idle_time": round(total_idle, 4),
+                "idle_percentage": round((total_idle / total_available * 100.0) if total_available > 0 else 0.0, 2),
+                "utilization_percentage": round((total_busy / total_available * 100.0) if total_available > 0 else 0.0, 2),
+                "employees": employee_rows,
+            }
+        return result
 
     def summary(self):
         """Returns a dictionary of all Member 1 mandatory and bonus statistics."""
@@ -111,4 +195,17 @@ class BankStatistics:
             "bonus_max_waiting_time": self.max_waiting_time_per_queue(),
             "bonus_avg_queue_length": self.average_queue_length_per_queue(),
             "first_10_customers": self.get_first_10_customers_table(),
+            "average_service_time_per_station": self.average_service_time_per_station(),
+            "average_service_time_by_customer_type": self.average_service_time_by_customer_type(),
+            "service_time_comparison": self.theoretical_vs_experimental_service_time(),
+            "service_time_distributions": {
+                station: {
+                    "probability_table": self.service_provider.get_distribution_table(station),
+                    "cdf_table": self.service_provider.get_cdf_table(station),
+                    "theoretical_average": round(self.service_provider.get_theoretical_average(station), 4),
+                }
+                for station in self.STATIONS
+            },
+            "employee_performance": self.employee_idle_and_utilization(),
         }
+
