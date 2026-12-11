@@ -23,6 +23,7 @@ class Customer:
         # Service tracking (To be populated by Member 2)
         self.service_time = None
         self.completion_time = None
+        self.departure_time = None  # Customer leaves the bank when service is completed.
         self.server_id = None
 
 
