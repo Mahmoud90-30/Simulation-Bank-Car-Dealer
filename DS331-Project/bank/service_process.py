@@ -1,14 +1,5 @@
-"""Service-time distributions and random service-time generation (Member 2)."""
-
 import random
-
-
 class BankServiceProcess:
-    """Generates service times for the bank's three service stations.
-
-    Drive-in and inside tellers share the teller distribution. Customer service
-    employees use the account/customer-service distribution.
-    """
 
     TELLER_TABLE = (
         {"value": 2, "prob": 0.20},
