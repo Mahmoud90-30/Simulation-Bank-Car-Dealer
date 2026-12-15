@@ -1,0 +1,5 @@
+﻿Scenario,Average Wait (min),Wait 95% CI (min),Reduction (min),Reduction 95% CI (min),Drive-in Wait (min),Inside Wait (min),CSE Wait (min)
+baseline,23.5492,2.413,0,,4.2082,1.5262,68.6947
+extra_drive_in_teller,20.9423,2.3201,2.607,0.6432,0.428,0.6019,67.2852
+extra_inside_teller,23.3533,2.4045,0.196,0.6377,4.2246,0.1599,68.7661
+extra_customer_service,2.7555,0.0248,20.7937,2.416,4.224,1.5546,0.8349

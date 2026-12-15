@@ -18,6 +18,10 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+DS331_Term_Project_Submission.zip
+report/rendered/
+report/render_docx/
+report/final_preview/
 
 # Editor and operating-system files
 .vscode/

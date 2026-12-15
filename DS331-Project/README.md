@@ -1,132 +1,58 @@
-# DS331 – System Modeling and Simulation – Term Project 2026
+# DS331 System Modeling and Simulation Term Project
 
-This repository contains the initial, modular structure for the DS331 term
-project. It separates the bank and car dealer models so team members can
-develop and test their responsibilities independently. Simulation algorithms
-have not yet been implemented.
+This project implements both assigned simulations and a Tkinter application for running them, viewing results, and exporting tables. It is organized by assignment part: `problem_i/` contains Problem I, `problem_ii/` contains Problem II, `gui/` contains the shared application and visualizations, and `common/` contains statistical helpers.
 
-## Project objectives
+## Requirements
 
-- Organize the bank and car dealer simulation work into focused Python modules.
-- Provide clear ownership for probability generation, simulation logic,
-  statistics, experiments, integration, and the graphical interface.
-- Prepare an importable package structure that the team can extend and test.
+- Python 3.10 or later
+- Tkinter (included with most Windows Python installations)
+- Pillow, python-docx, and ReportLab for chart and report generation
 
-## Project structure
-
-```text
-DS331-Project/
-├── bank/
-│   ├── __init__.py
-│   ├── distributions.py
-│   ├── queue_system.py
-│   ├── bank_statistics.py
-│   ├── bank_experiments.py
-│   └── bank_controller.py
-├── car_dealer/
-│   ├── __init__.py
-│   ├── distributions.py
-│   ├── inventory.py
-│   ├── orders.py
-│   ├── dealer_statistics.py
-│   └── dealer_controller.py
-├── gui/
-│   ├── __init__.py
-│   ├── interface.py
-│   └── graphs.py
-├── tests/
-│   ├── test_bank.py
-│   └── test_car_dealer.py
-├── docs/
-│   └── .gitkeep
-├── main.py
-├── requirements.txt
-├── README.md
-└── .gitignore
-```
-
-### Module responsibilities
-
-- `bank/distributions.py`: bank probability distributions, CDF tables,
-  random-number mapping, and theoretical expected values.
-- `bank/queue_system.py`: bank FCFS queues, service and waiting logic, and
-  Drive-in overflow.
-- `bank/bank_statistics.py`: bank performance measurements.
-- `bank/bank_experiments.py`: additional-employee experiments and related
-  analysis.
-- `bank/bank_controller.py`: bank simulation controller and calendar-table
-  integration.
-- `car_dealer/distributions.py`: car dealer probability distributions, CDF
-  tables, random-number mapping, and theoretical expected values.
-- `car_dealer/inventory.py`: inventory, showroom, sales, and shortage logic.
-- `car_dealer/orders.py`: order management, lead time, and replenishment.
-- `car_dealer/dealer_statistics.py`: car dealer performance and financial
-  calculations, including review-period optimization.
-- `car_dealer/dealer_controller.py`: car dealer simulation controller and
-  calendar-table integration.
-- `gui/interface.py`: Tkinter main menu and interface.
-- `gui/graphs.py`: result visualization and graphs.
-- `tests/`: module-specific tests, to be expanded alongside implementation.
-- `main.py`: project entry point.
-
-## Team members and responsibilities
-
-Members should test their own modules and document their contributions as
-implementation begins.
-
-1. **Member 1 – Probability & Random Generation:** Bank and car dealer
-   probability distributions, CDF tables, random-number mapping, and
-   theoretical expected values.
-2. **Member 2 – Core Simulation Logic:** Bank FCFS queues, service and waiting
-   logic, and Drive-in overflow; car dealer inventory, showroom, sales, and
-   shortage logic.
-3. **Member 3 – Statistics & Order Management:** Bank performance
-   measurements; car dealer order management, lead time, and replenishment.
-4. **Member 4 – Experiments & Financial Analysis:** Bank additional-employee
-   experiments; car dealer financial calculations and review-period
-   optimization; results analysis and graphs.
-5. **Member 5 – Integration & GUI:** Simulation controllers, calendar tables,
-   main menu, Tkinter interface, integration, and visualization.
-
-## Technologies
-
-- Python 3
-- `random` for random-number generation when implemented (standard library)
-- `tkinter` for the graphical interface when implemented (standard library;
-  availability depends on the Python installation)
-- `pandas` and `matplotlib` for data handling and visualization when needed
-
-## Installation
-
-Use Python 3. From the project root, install the third-party dependencies:
+Install the report-generation packages from the project root:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-The `tkinter` module is included with many Python distributions and is not
-installed through `requirements.txt`.
+The simulation engines and GUI use only the Python standard library. Pillow is used to draw report charts, python-docx creates the Word report, and ReportLab creates the PDF report.
 
-## Running the project
-
-From the project root:
+## Run the application
 
 ```bash
 python main.py
 ```
 
-The entry point currently reports that the structure is ready. It does not run
-a simulation. To run tests as they are added, use:
+The main menu opens Problem I (Bank Multi-Channel Queue) and Problem II (Car Dealer Inventory). Each window supports a reproducible seed, run length, replication count, result tables, validation, charts, a full log, and CSV export. The bank window also accepts a drive-in waiting-capacity value. The car-dealer window accepts the review period and a range of N values.
+
+## Verify and build the deliverables
 
 ```bash
-python -m unittest discover -s tests
+python -m unittest discover -s tests -v
+python tools/export_results.py
+python tools/build_report.py
+python tools/package_submission.py
 ```
 
-## Current implementation status
+The exporter writes CSV result tables and PNG dashboards to `report/assets/`. The report builder regenerates `report/DS331_Report.docx` and `report/DS331_Report.pdf` using 1,000 customers/days, seed 42, 100 independent replications, and a common seed set for comparisons. The package script creates `DS331_Term_Project_Submission.zip` containing the code, tests, documentation, CSV/PNG assets, and final reports; local environments and caches are excluded.
 
-- Project packages, module placeholders, and initial documentation are in
-  place.
-- Placeholder modules contain responsibility descriptions only; simulation
-  algorithms, GUI behavior, and experiment calculations are not implemented.
-- Tests are placeholders and will be developed with the corresponding
-  functionality.
+## Project layout
+
+```text
+problem_i/        Problem I: distributions, queues, service, statistics, experiments
+problem_ii/       Problem II: distributions, inventory, orders, finance, experiments
+gui/              Main menu, simulation windows, chart drawing helpers
+common/           Confidence intervals and shared calculations
+tests/            Bank and car-dealer regression tests
+tools/            Result export, report generation, submission packaging
+docs/             Integration contract and project notes
+report/           Generated Word/PDF report, tables, and charts
+main.py           Application entry point
+```
+
+## Main outputs
+
+- Bank: service and inter-arrival means, queue waits and maxima, probability of waiting, employee idle portions, and an added-employee comparison.
+- Car dealer: average ending stock, shortage days, daily and total net profit, demand/lead-time validation, and a review-period sweep.
+- Reports: assignment-ordered problem formulation, components, CDF tables, first-10 calendars, experiment design, question-by-question analysis, conclusions, team responsibilities, and modeling assumptions.
+
+The team names and IDs on the report cover are taken from the supplied report document. The original document is treated as a source for cover details and assignment content; results are recalculated from the code in this project.

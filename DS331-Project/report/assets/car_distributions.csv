@@ -1,0 +1,8 @@
+﻿Distribution,Demand,Probability,CDF,Lead Time
+Demand,0,0.2,0.2,
+Demand,1,0.34,0.54,
+Demand,2,0.36,0.9,
+Demand,3,0.1,1.0,
+Lead time,,0.4,0.4,1
+Lead time,,0.35,0.75,2
+Lead time,,0.25,1.0,3

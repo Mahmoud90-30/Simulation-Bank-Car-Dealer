@@ -2,20 +2,32 @@
 
 import unittest
 
-from car_dealer.dealer_controller import (
+from problem_ii.dealer_controller import (
     run_simulation,
     run_experiments,
     get_first_10_days
 )
 
-from car_dealer.distributions import (
+from problem_ii.distributions import (
     get_distribution_tables
 )
 
-from car_dealer.inventory import InventorySystem
+from problem_ii.inventory import InventorySystem
 
 
 class TestCarDealer(unittest.TestCase):
+    def test_fixed_seed_initial_order_arrival_and_fixed_first_day(self):
+        result = run_simulation(days=10, review_period=3, seed=42)
+        first = get_first_10_days(result)
+        self.assertEqual(first[0]["Day"], 1)
+        initial = [order for order in result["orders"].completed_orders
+                   if order.get("initial")]
+        self.assertEqual(initial[0]["arrival_day"], 3)
+        self.assertEqual(len(result["orders"].lead_times), result["orders"].total_orders - 1)
+        self.assertAlmostEqual(
+            result["statistics"]["Experimental Average Lead Time"],
+            sum(result["orders"].lead_times) / len(result["orders"].lead_times),
+        )
 
     def test_initial_conditions(self):
 
@@ -165,6 +177,8 @@ class TestCarDealer(unittest.TestCase):
             best["Review Period N"],
             [1, 2, 3]
         )
+        self.assertIn("Profit 95% CI", results[0])
+        self.assertIn("Average Shortage Days", results[0])
 
     def test_distribution_tables(self):
 

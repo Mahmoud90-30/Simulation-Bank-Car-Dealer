@@ -1,8 +1,9 @@
 import unittest
 
-from bank.bank_controller import BankSimulationController
-from bank.bank_experiments import BankExperiments
-from bank.service_process import BankServiceProcess
+from problem_i.bank_controller import BankSimulationController
+from problem_i.bank_experiments import BankExperiments
+from problem_i.queue_system import Customer
+from problem_i.service_process import BankServiceProcess
 
 
 class TestBankServiceProcess(unittest.TestCase):
@@ -29,6 +30,49 @@ class TestBankServiceProcess(unittest.TestCase):
 
 
 class TestBankServiceIntegration(unittest.TestCase):
+    def test_queued_service_starts_when_server_frees_not_when_event_is_processed(self):
+        sim = BankSimulationController(num_customers=1, seed=42)
+        customer = Customer(
+            customer_id=3,
+            arrival_time=2.0,
+            inter_arrival_time=2.0,
+            customer_type="account",
+            rand_iat=0.5,
+            rand_type=0.1,
+        )
+        sim.queue_system.enqueue_at("customer_service", customer, 2.0)
+        sim.servers_free_at["customer_service"][0] = 8.0
+
+        sim._start_available("customer_service", current_time=10.0)
+
+        self.assertEqual(customer.service_start_time, 8.0)
+        self.assertEqual(customer.waiting_time, 6.0)
+
+    def test_average_queue_length_integrates_before_dequeue(self):
+        sim = BankSimulationController(num_customers=1, seed=42)
+        first = Customer(1, 2.0, 0, "account", None, 0.1)
+        second = Customer(2, 3.0, 1, "account", 0.5, 0.2)
+        sim.queue_system.enqueue_at("customer_service", first, 2.0)
+        sim.queue_system.enqueue_at("customer_service", second, 3.0)
+        sim.servers_free_at["customer_service"][0] = 8.0
+
+        sim._start_available("customer_service", current_time=10.0)
+
+        self.assertAlmostEqual(sim.queue_system.area_under_queue["customer_service"], 13.0)
+        self.assertAlmostEqual(
+            sim.queue_system.area_under_queue["customer_service"] / 10.0, 1.3
+        )
+
+    def test_fixed_seed_first_customer_routes_and_experimental_iat(self):
+        sim = BankSimulationController(num_customers=10, seed=42)
+        summary = sim.run()
+        first = summary["first_10_customers"][0]
+        self.assertEqual(first["Arrival Time"], 0)
+        self.assertEqual(first["IAT"], 0)
+        self.assertIn(first["Routed Station"], ("drive_in", "inside_teller", "customer_service"))
+        iats = [c.inter_arrival_time for c in sim.customers[1:]]
+        self.assertAlmostEqual(summary["inter_arrival_comparison"]["experimental_avg_iat"],
+                               sum(iats) / len(iats), places=3)
     def test_all_customers_receive_service_and_depart(self):
         sim = BankSimulationController(num_customers=150, seed=12)
         summary = sim.run()
@@ -60,6 +104,16 @@ class TestBankServiceIntegration(unittest.TestCase):
         self.assertIn("extra_customer_service", results)
         self.assertIn(results["best_employee_to_add"],
                       ("extra_drive_in_teller", "extra_inside_teller", "extra_customer_service"))
+
+    def test_drive_in_queue_capacity_counts_waiting_cars_only(self):
+        sim = BankSimulationController(num_customers=40, seed=5, queue_capacity=0)
+        summary = sim.run()
+        cash_customers = [c for c in sim.customers if c.customer_type == "cash"]
+        self.assertTrue(all(
+            c.assigned_station == "drive_in" or c.overflowed_to_inside
+            for c in cash_customers
+        ))
+        self.assertEqual(summary["max_queue_length"]["drive_in"], 0)
 
 
 if __name__ == "__main__":

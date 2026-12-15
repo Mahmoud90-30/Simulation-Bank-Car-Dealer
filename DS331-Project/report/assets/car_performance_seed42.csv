@@ -1,0 +1,19 @@
+﻿Measure,Value
+Simulation Days,1000
+Average Ending Showroom,4.974
+Average Ending Inventory,4.627
+Shortage Days,0
+Average Net Profit,-2111.0
+Total Net Profit,-2111000
+Theoretical Average Demand,1.36
+Experimental Average Demand,1.411
+Theoretical Average Lead Time,1.85
+Experimental Average Lead Time,1.8272727272727274
+Total Holding Cost,9601000
+Total Ordering Cost,6620000
+Total Cars Received,1412
+Total Cars Not Stored,0
+Total Lost Sales,0
+Total Orders,331
+Total Cars Ordered,1417
+Total Cars Sold,1411

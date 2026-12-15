@@ -1,0 +1,13 @@
+﻿Distribution,value,prob,cdf,low,high
+Inter-arrival,0,0.15,0.15,0.0,0.15
+Inter-arrival,1,0.25,0.4,0.15,0.4
+Inter-arrival,2,0.25,0.65,0.4,0.65
+Inter-arrival,3,0.35,1.0,0.65,1.0
+Customer type,account,0.3,0.3,0.0,0.3
+Customer type,cash,0.7,1.0,0.3,1.0
+Teller service,2,0.2,0.2,0.0,0.2
+Teller service,3,0.3,0.5,0.2,0.5
+Teller service,4,0.5,1.0,0.5,1.0
+CSE service,4,0.2,0.2,0.0,0.2
+CSE service,6,0.5,0.7,0.2,0.7
+CSE service,8,0.3,1.0,0.7,1.0
