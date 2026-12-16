@@ -1,6 +1,7 @@
 """Tkinter main menu and problem windows."""
 
 import csv
+import secrets
 import queue
 import threading
 import tkinter as tk
@@ -24,6 +25,13 @@ from gui.graphs import draw_canvas_chart
 
 def _inside_95_ci(mean: float, margin: float, target: float) -> bool:
     return mean - margin <= target <= mean + margin
+
+
+def _resolve_seed(value: str, *, first_run: bool) -> int:
+    """Use the selected initial seed once, then generate fresh seeds."""
+    if first_run:
+        return int(value.strip())
+    return secrets.randbits(32)
 
 
 class TableTab(ttk.Frame):
@@ -74,6 +82,7 @@ class ProblemWindow(tk.Toplevel):
         self.geometry("1100x760")
         self.problem = problem
         self.result = None
+        self.has_run = False
 
         controls = ttk.Frame(self)
         controls.pack(fill="x", padx=8, pady=6)
@@ -145,7 +154,6 @@ class ProblemWindow(tk.Toplevel):
         try:
             run_length = int(self.run_length.get())
             replications = int(self.replications.get())
-            seed = int(self.seed.get())
             if run_length <= 0 or replications <= 0:
                 raise ValueError("Run length and replications must be positive.")
             config = {"queue_capacity": 2, "review_n": 3, "n_values": list(range(1, 21))}
@@ -164,6 +172,14 @@ class ProblemWindow(tk.Toplevel):
         except ValueError as exc:
             messagebox.showerror("Invalid input", str(exc))
             return
+        try:
+            seed = _resolve_seed(self.seed.get(), first_run=not self.has_run)
+        except ValueError:
+            messagebox.showerror("Invalid input", "Enter an integer seed for the first run.")
+            return
+        self.has_run = True
+        self.seed.delete(0, "end")
+        self.seed.insert(0, str(seed))
         self.progress.start(10)
         self.status.set("Running simulation...")
         threading.Thread(
@@ -192,7 +208,7 @@ class ProblemWindow(tk.Toplevel):
                     replications=replications,
                     queue_capacity=queue_capacity,
                 ).run_additional_employee_comparison()
-                payload = {"single": single, "rep": rep, "extra": extra}
+                payload = {"single": single, "rep": rep, "extra": extra, "seed": seed}
             else:
                 review_n = config["review_n"]
                 single_result = run_simulation(
@@ -216,6 +232,7 @@ class ProblemWindow(tk.Toplevel):
                     "sweep": sweep,
                     "best": best,
                     "first10": get_first_10_days(single_result),
+                    "seed": seed,
                 }
             self.worker_queue.put(("ok", payload))
         except Exception as exc:
@@ -233,7 +250,7 @@ class ProblemWindow(tk.Toplevel):
             messagebox.showerror("Simulation error", str(payload))
         else:
             self.result = payload
-            self.status.set("Completed")
+            self.status.set(f"Completed (seed {payload['seed']})")
             self._populate(payload)
         self.after(100, self._check_worker)
 
@@ -271,6 +288,7 @@ class ProblemWindow(tk.Toplevel):
         self.table_tabs["Calendar"].set_rows(single["first_10_customers"])
         rep_metrics = payload["rep"]["aggregated"]
         perf_rows = []
+        perf_rows.append({"Measure": "Seed used", "Single Run": payload["seed"]})
         measures = [
             ("Average waiting time, all customers", single["avg_waiting_time_all"]),
             ("Average wait, drive-in", single["avg_waiting_time_per_queue"]["drive_in"]),
@@ -389,6 +407,7 @@ class ProblemWindow(tk.Toplevel):
                       "95% CI": payload["rep"]["aggregated"].get(name, {}).get("ci95", "")}
                      for name in ("Average Ending Showroom", "Average Ending Inventory",
                                   "Shortage Days", "Average Net Profit")]
+        perf_rows.insert(0, {"Measure": "Seed used", "Single Run": payload["seed"]})
         bonus_metrics = ("Total Lost Sales", "Total Cars Sold", "Total Orders",
                          "Total Cars Ordered", "Total Holding Cost", "Total Ordering Cost")
         perf_rows.extend({"Measure": name, "Single Run": stats[name]} for name in bonus_metrics)

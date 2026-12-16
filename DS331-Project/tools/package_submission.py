@@ -8,7 +8,11 @@ OUTPUT = ROOT / "DS331_Term_Project_Submission.zip"
 INCLUDE_ROOTS = ("problem_i", "problem_ii", "common", "gui", "tests", "tools", "docs", "report")
 INCLUDE_FILES = ("main.py", "README.md", "requirements.txt", "REVIEW.md", ".gitignore")
 EXCLUDED_PARTS = {".git", ".venv", ".deps", "__pycache__", "rendered", "final_preview", "review_render", "source_reference"}
-EXCLUDED_FILES = {"Problem_II_Car_Dealer_Simulation_Report.docx", "Final_Report.pdf"}
+EXCLUDED_FILES = {
+    "Problem_II_Car_Dealer_Simulation_Report.docx",
+    "Final_Report.pdf",
+    "DS331_Final_Report.pdf",
+}
 
 
 def main() -> None:
